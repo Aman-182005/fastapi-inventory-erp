@@ -2,10 +2,15 @@
 
 from datetime import timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
+from app.core.exceptions import ConflictError
 from app.core.security import create_access_token
-from app.models.user import User
+from app.create_admin import create_or_promote_admin
+from app.models.user import User, UserRole
+from tests.conftest import TestingSessionLocal
 
 
 def test_health_check(client: TestClient) -> None:
@@ -216,3 +221,49 @@ def test_registration_and_login_validation_edge_cases(client: TestClient) -> Non
         ).status_code
         == 401
     )
+
+
+def test_production_requires_strong_secret_key() -> None:
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        Settings(
+            ENVIRONMENT="production",
+            SECRET_KEY="change-me-in-production-use-a-long-random-secret-key",
+        )
+
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        Settings(ENVIRONMENT="production", SECRET_KEY="too-short")
+
+    prod_settings = Settings(
+        ENVIRONMENT="production",
+        SECRET_KEY="a-very-strong-random-secret-key-at-least-32-chars",
+    )
+    assert prod_settings.ENVIRONMENT == "production"
+
+
+def test_create_or_promote_admin_helper(db_session, customer_user: User) -> None:
+    created = create_or_promote_admin(
+        email="bootstrap@stockflow.test",
+        full_name="Bootstrap Admin",
+        password="AdminPassword123!",
+        session_factory=TestingSessionLocal,
+    )
+    assert created.role == UserRole.ADMIN
+
+    with pytest.raises(ConflictError):
+        create_or_promote_admin(
+            email=customer_user.email,
+            full_name=customer_user.full_name,
+            password="Password123!",
+            promote_existing=False,
+            session_factory=TestingSessionLocal,
+        )
+
+    promoted = create_or_promote_admin(
+        email=customer_user.email,
+        full_name=customer_user.full_name,
+        password="Password123!",
+        promote_existing=True,
+        session_factory=TestingSessionLocal,
+    )
+    assert promoted.role == UserRole.ADMIN
+    assert promoted.is_active is True

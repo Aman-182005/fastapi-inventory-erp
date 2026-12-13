@@ -5,8 +5,8 @@ A production-quality full-stack Inventory and Order Management System built with
 ## Tech Stack
 
 ### Backend
-- **Python 3.13** & **FastAPI** — REST API framework with OpenAPI docs
-- **PostgreSQL 18** — Relational database
+- **Python 3.11+** (tested on Python 3.13) & **FastAPI** — REST API framework with OpenAPI docs
+- **PostgreSQL 16+** — Relational database
 - **SQLAlchemy 2.x** & **Alembic** — ORM, row-level locking, and schema migrations
 - **Pydantic v2** — Validation and settings management
 - **JWT (`python-jose`) & `bcrypt`** — Authentication and role-based access control (`admin`, `staff`, `customer`)
@@ -46,6 +46,7 @@ StockFlow/
 │   │   ├── models/            # ORM models
 │   │   ├── schemas/           # Pydantic v2 schemas
 │   │   ├── services/          # Transactional business logic
+│   │   ├── create_admin.py    # CLI script to bootstrap the first admin user
 │   │   └── main.py            # FastAPI app factory
 │   ├── pytest.ini
 │   └── tests/                 # Automated pytest suite
@@ -57,6 +58,7 @@ StockFlow/
 │   │   ├── pages/             # Login, Dashboard, Products, Categories, Inventory, Orders, Users
 │   │   ├── types/             # TypeScript API interfaces
 │   │   └── utils/             # Currency, date, and status badge formatters
+│   ├── .env.example
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.ts
@@ -66,32 +68,95 @@ StockFlow/
 └── README.md
 ```
 
-## Running Locally
+## Getting Started (Fresh Clone)
 
-### 1. Start the Backend (`http://127.0.0.1:8000`)
+### 1. Clone and set up the Python environment
 
-```powershell
-cd C:\Users\Dell\StockFlow\backend
-..\.venv\Scripts\alembic.exe upgrade head
-..\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000 --reload
+From the repository root:
+
+```bash
+git clone https://github.com/Aman-182005/fastapi-inventory-erp.git
+cd fastapi-inventory-erp
+python -m venv .venv
 ```
 
-### 2. Start the Frontend (`http://127.0.0.1:5173`)
+Activate the virtual environment and install dependencies:
 
-```powershell
-cd C:\Users\Dell\StockFlow\frontend
+- **Windows (PowerShell):**
+  ```powershell
+  .\.venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
+  ```
+- **macOS / Linux:**
+  ```bash
+  source .venv/bin/activate
+  pip install -r requirements.txt
+  ```
+
+### 2. Create the PostgreSQL database
+
+Create a database named `stockflow` in PostgreSQL:
+
+```bash
+psql -U postgres -c "CREATE DATABASE stockflow;"
+```
+
+### 3. Configure environment variables
+
+Copy `.env.example` into `backend/.env` and update `DATABASE_URL` and `SECRET_KEY`:
+
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item .env.example backend\.env
+  ```
+- **macOS / Linux:**
+  ```bash
+  cp .env.example backend/.env
+  ```
+
+> **Security note:** In production (`ENVIRONMENT=production`), the backend refuses to start unless `SECRET_KEY` is changed from the example placeholder to a strong secret of at least 32 characters.
+
+### 4. Run database migrations & create your first admin
+
+From `backend/` (with the virtual environment activated):
+
+```bash
+cd backend
+alembic upgrade head
+python -m app.create_admin --email admin@example.com --full-name "StockFlow Admin"
+```
+
+*(You can also pass `--promote` to promote an already-registered customer account to `admin`.)*
+
+### 5. Start the Backend (`http://127.0.0.1:8000`)
+
+From `backend/`:
+
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Interactive Swagger docs will be available at `http://127.0.0.1:8000/docs`.
+
+### 6. Start the Frontend (`http://127.0.0.1:5173`)
+
+In a second terminal, from the repository root:
+
+```bash
+cd frontend
+cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
 npm install
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-### 3. Run Verification Checks
+Open `http://127.0.0.1:5173` in your browser and sign in with the admin account you created.
 
-```powershell
-# Backend tests
-cd C:\Users\Dell\StockFlow\backend
-..\.venv\Scripts\pytest.exe -v
+### 7. Run Verification Checks
 
-# Frontend TypeScript & production build
-cd C:\Users\Dell\StockFlow\frontend
+```bash
+# Backend tests (from backend/)
+pytest -v
+
+# Frontend TypeScript check & production build (from frontend/)
 npm run build
 ```
