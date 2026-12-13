@@ -1,6 +1,6 @@
-# StockFlow — Inventory & Order Management System
+# StockLedger – Inventory & Order Management ERP
 
-A production-quality full-stack Inventory and Order Management System built with FastAPI, PostgreSQL, SQLAlchemy 2.x, Alembic, and a React + TypeScript + Tailwind CSS dashboard.
+A production-quality full-stack Inventory and Order Management ERP built with FastAPI, PostgreSQL, SQLAlchemy 2.x, Alembic, and a React + TypeScript + Tailwind CSS dashboard.
 
 ## Tech Stack
 
@@ -30,7 +30,7 @@ A production-quality full-stack Inventory and Order Management System built with
 ## Project Structure
 
 ```
-StockFlow/
+fastapi-inventory-erp/
 ├── backend/
 │   ├── alembic/
 │   │   ├── versions/          # Database migration scripts
@@ -123,7 +123,7 @@ From `backend/` (with the virtual environment activated):
 ```bash
 cd backend
 alembic upgrade head
-python -m app.create_admin --email admin@example.com --full-name "StockFlow Admin"
+python -m app.create_admin --email admin@example.com --full-name "StockLedger Admin"
 ```
 
 *(You can also pass `--promote` to promote an already-registered customer account to `admin`.)*
